@@ -1,0 +1,106 @@
+ARG BASE_VERSION=15.1
+ARG MESHCENTRAL_VERSION=""
+ARG UPSTREAM_URL="https://api.github.com/repos/Ylianst/MeshCentral/releases/latest"
+ARG UPSTREAM_JQ=".tag_name"
+
+# ==========================================================================
+# Stage 1: Builder
+# ==========================================================================
+FROM ghcr.io/daemonless/base-exec:${BASE_VERSION} AS builder
+
+ARG MESHCENTRAL_VERSION
+
+RUN pkg install -y node npm ca_root_nss && \
+    pkg clean -ay && \
+    rm -rf /var/cache/pkg/* /var/db/pkg/repos/*
+
+# Resolve the latest release tag via the GitHub redirect to avoid unauthenticated
+# API rate limits, then fetch and unpack the release tarball.
+RUN set -eu; \
+    if [ -n "${MESHCENTRAL_VERSION}" ]; then \
+        version="${MESHCENTRAL_VERSION}"; \
+    else \
+        location=$(fetch -vv -o /dev/null "https://github.com/Ylianst/MeshCentral/releases/latest" 2>&1 \
+            | awk '/^<<< [Ll]ocation:/ {print $NF}' | tr -d '\r' | tail -n 1); \
+        version="${location##*/}"; \
+    fi; \
+    case "${version}" in \
+        [0-9]*) ;; \
+        *) echo "Unexpected upstream version '${version}'" >&2; exit 1 ;; \
+    esac; \
+    echo "Resolved VERSION=${version}"; \
+    echo "${version}" > /tmp/app_version; \
+    mkdir -p /app/meshcentral; \
+    fetch -qo /tmp/meshcentral.tar.gz "https://github.com/Ylianst/MeshCentral/archive/refs/tags/${version}.tar.gz"; \
+    tar -xzf /tmp/meshcentral.tar.gz -C /app/meshcentral --strip-components=1; \
+    rm -f /tmp/meshcentral.tar.gz
+
+WORKDIR /app/meshcentral
+
+# Remove non-runtime repo directories and install production Node dependencies.
+# chmod in the builder stage so the final COPY does not duplicate the tree.
+RUN rm -rf docker docs .github && \
+    npm install --omit=dev --no-audit --no-fund && \
+    npm cache clean --force && \
+    find /app/meshcentral/node_modules -name "*.map" -delete && \
+    chmod -R a+rX /app
+
+# ==========================================================================
+# Stage 2: Runtime
+# ==========================================================================
+FROM ghcr.io/daemonless/base-exec:${BASE_VERSION}
+
+ARG FREEBSD_ARCH=amd64
+ARG PACKAGES="node ca_root_nss"
+ARG UPSTREAM_URL
+ARG UPSTREAM_JQ
+ARG HEALTHCHECK_ENDPOINT="http://127.0.0.1:{{ ports[0].port }}/"
+
+ENV HEALTHCHECK_URL="${HEALTHCHECK_ENDPOINT}" \
+    NODE_ENV="production"
+
+# --- Metadata (Injected by Generator) ---
+LABEL org.opencontainers.image.title="{{ title }}" \
+      org.opencontainers.image.description="{{ description }}" \
+      org.opencontainers.image.source="{{ repo_url }}" \
+      org.opencontainers.image.url="{{ web_url }}" \
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.vendor="daemonless" \
+      org.opencontainers.image.authors="daemonless" \
+      io.daemonless.category="{{ category }}" \
+      io.daemonless.port="{{ ports[0].port }}" \
+      io.daemonless.volumes="{{ volumes | map(attribute='path') | join(',') }}" \
+{%- if mlock %}
+      org.freebsd.jail.allow.mlock="required" \
+{%- endif %}
+      io.daemonless.arch="${FREEBSD_ARCH}" \
+      io.daemonless.upstream-url="${UPSTREAM_URL}" \
+      io.daemonless.upstream-jq="${UPSTREAM_JQ}" \
+      io.daemonless.packages="${PACKAGES}" \
+      io.daemonless.healthcheck-url="${HEALTHCHECK_ENDPOINT}"
+
+RUN pkg install -y ${PACKAGES} && \
+    mkdir -p /app /config && \
+    pkg clean -ay && \
+    rm -rf /var/cache/pkg/* /var/db/pkg/repos/*
+
+COPY --from=builder --chown=bsd:bsd /tmp/app_version /app/version
+COPY --from=builder --chown=bsd:bsd /app/meshcentral /app/meshcentral
+
+# MeshCentral resolves ../meshcentral-* relative to its install directory.
+# Symlink them into /config so all persistent state lives under one volume.
+RUN ln -s /config/data /app/meshcentral-data && \
+    ln -s /config/files /app/meshcentral-files && \
+    ln -s /config/backups /app/meshcentral-backups && \
+    ln -s /config/recordings /app/meshcentral-recordings && \
+    ln -s /config/web /app/meshcentral-web && \
+    chown -R bsd:bsd /config
+
+COPY root/ /
+RUN chmod +x /daemonless/libexec/meshcentral /daemonless/init.d/*
+
+CMD ["/daemonless/libexec/meshcentral"]
+
+EXPOSE {{ ports | map(attribute='port') | join(' ') }}
+
+VOLUME {{ volumes | map(attribute='path') | join(' ') }}
