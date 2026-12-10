@@ -1,0 +1,7 @@
+#!/bin/sh
+# Start meshcentral; /init has already dropped to the run user.
+
+export HOME=/config
+
+cd /app/meshcentral
+exec /usr/local/bin/node /app/meshcentral/meshcentral.js

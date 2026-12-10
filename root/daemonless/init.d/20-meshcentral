@@ -1,0 +1,37 @@
+#!/bin/sh
+# Runs as root before meshcentral starts; a failure stops the container.
+set -e
+
+mkdir -p /config/data /config/files /config/backups /config/recordings /config/web
+
+# Seed a non-privileged default config.json on first boot so the unprivileged
+# bsd user does not fail trying to bind ports 80/443.
+if [ ! -f /config/data/config.json ]; then
+    SESSION_KEY=$(/usr/bin/openssl rand -hex 32)
+    HOSTNAME_VAL="${MESHCENTRAL_HOSTNAME:-localhost}"
+    cat > /config/data/config.json <<EOF
+{
+  "\$schema": "https://raw.githubusercontent.com/Ylianst/MeshCentral/master/meshcentral-config-schema.json",
+  "settings": {
+    "cert": "${HOSTNAME_VAL}",
+    "port": 8080,
+    "redirPort": 0,
+    "mpsPort": 0,
+    "tlsOffload": true,
+    "selfUpdate": false,
+    "sessionKey": "${SESSION_KEY}"
+  },
+  "domains": {
+    "": {
+      "newAccounts": true,
+      "localSessionRecording": true
+    }
+  }
+}
+EOF
+fi
+
+# As non-root (podman --user), ownership is the runtime's.
+if [ "$(id -u)" = 0 ]; then
+    chown -R bsd:bsd /config
+fi

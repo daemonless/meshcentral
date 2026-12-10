@@ -1,0 +1,41 @@
+name: meshcentral
+
+x-daemonless:
+  title: "MeshCentral"
+  icon: ":material-remote-desktop:"
+  category: "Monitoring"
+  description: "Open-source, self-hosted remote device monitoring and management server with web-based remote desktop, terminal, and file access."
+  upstream_url: "https://github.com/Ylianst/MeshCentral"
+  web_url: "https://meshcentral.com/"
+  user: "bsd"
+  mlock: false
+  appjail: true
+  community: "Discord:https://discord.gg/Kb9tkhecZT"
+
+  docs:
+    env:
+      PUID: "User ID for the application process"
+      PGID: "Group ID for the application process"
+      TZ: "Timezone for the container"
+      MESHCENTRAL_HOSTNAME: "Public hostname written to config.json on first boot (optional; defaults to localhost)"
+    volumes:
+      /config: "Persistent data, config.json, certificates, device files, recordings, and backups"
+    ports:
+      8080: "Web UI and agent connection port (HTTP with tlsOffload enabled by default; edit config.json for direct TLS)"
+
+services:
+  meshcentral:
+    image: ghcr.io/daemonless/meshcentral:latest
+    container_name: meshcentral
+    restart: unless-stopped
+
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+
+    volumes:
+      - /path/to/containers/meshcentral:/config
+
+    ports:
+      - "8080:8080"
