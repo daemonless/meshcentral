@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-10T10:37:47Z",
+  "generated": "2026-12-23T13:52:59Z",
   "image": "meshcentral",
   "tags": {
     "latest": {
-      "app_version": "1.3.2",
+      "app_version": "1.3.3",
       "arch": "amd64",
-      "generated": "2026-12-10T10:37:05Z",
+      "generated": "2026-12-23T13:52:21Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
@@ -381,14 +381,14 @@
               "NA"
             ],
             "name": "node",
-            "version": "24.22.3"
+            "version": "24.24.0"
           },
           {
             "licenses": [
               "MIT"
             ],
             "name": "node24",
-            "version": "24.22.3"
+            "version": "24.24.0"
           },
           {
             "licenses": [
@@ -536,11 +536,6 @@
             "version": "5.1.0"
           },
           {
-            "name": "buffer-crc32",
-            "purl": "",
-            "version": "0.2.13"
-          },
-          {
             "name": "bytes",
             "purl": "",
             "version": "3.1.2"
@@ -673,7 +668,7 @@
           {
             "name": "express",
             "purl": "",
-            "version": "4.22.2"
+            "version": "4.22.3"
           },
           {
             "name": "express-handlebars",
@@ -684,11 +679,6 @@
             "name": "express-ws",
             "purl": "",
             "version": "5.0.2"
-          },
-          {
-            "name": "fd-slicer",
-            "purl": "",
-            "version": "1.1.0"
           },
           {
             "name": "finalhandler",
@@ -863,7 +853,7 @@
           {
             "name": "meshcentral",
             "purl": "",
-            "version": "1.3.2"
+            "version": "1.3.3"
           },
           {
             "name": "methods",
@@ -923,7 +913,7 @@
           {
             "name": "node-forge",
             "purl": "",
-            "version": "1.4.1"
+            "version": "1.4.4"
           },
           {
             "name": "nofilter",
@@ -966,11 +956,6 @@
             "version": "0.1.13"
           },
           {
-            "name": "pend",
-            "purl": "",
-            "version": "1.2.0"
-          },
-          {
             "name": "possible-typed-array-names",
             "purl": "",
             "version": "1.1.0"
@@ -983,7 +968,7 @@
           {
             "name": "qs",
             "purl": "",
-            "version": "6.15.4"
+            "version": "6.16.3"
           },
           {
             "name": "random-bytes",
@@ -1133,12 +1118,7 @@
           {
             "name": "ws",
             "purl": "",
-            "version": "7.5.14"
-          },
-          {
-            "name": "yauzl",
-            "purl": "",
-            "version": "2.10.0"
+            "version": "7.5.15"
           }
         ],
         "php": [],
@@ -1152,12 +1132,12 @@
         "freebsd": 61,
         "go": 0,
         "java": 0,
-        "node": 139,
+        "node": 135,
         "php": 0,
         "python": 0,
         "ruby": 0,
         "rust": 0,
-        "total": 200
+        "total": 196
       }
     }
   }
